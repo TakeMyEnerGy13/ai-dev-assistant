@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import MagicMock
 from langchain_core.embeddings import FakeEmbeddings
 from src.rag.ingest import ingest_directory
 from src.rag.retriever import load_retriever
@@ -20,3 +21,13 @@ def test_vector_search_tool_returns_chunks_with_sources(tmp_path: Path):
     result = vector_search.invoke({"query": "LangGraph"})
     assert "LangGraph" in result
     assert "a.md" in result
+
+
+def test_vector_search_returns_error_string_on_retriever_failure():
+    retriever = MagicMock()
+    retriever.invoke.side_effect = RuntimeError("Chroma connection failed")
+    vector_search = make_vector_search_tool(retriever)
+
+    result = vector_search.invoke({"query": "anything"})
+    assert "error" in result.lower()
+    assert isinstance(result, str)

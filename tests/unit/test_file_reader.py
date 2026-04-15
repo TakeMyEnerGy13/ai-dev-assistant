@@ -19,3 +19,15 @@ def test_read_file_missing_returns_error_message(tmp_path: Path):
 def test_read_file_directory_returns_error(tmp_path: Path):
     result = read_file.invoke({"path": str(tmp_path)})
     assert "not a file" in result.lower()
+
+
+def test_read_file_oserror_returns_error_string(tmp_path: Path):
+    from unittest.mock import patch
+    target = tmp_path / "file.py"
+    target.write_text("x = 1", encoding="utf-8")
+
+    with patch("pathlib.Path.read_text", side_effect=PermissionError("Permission denied")):
+        result = read_file.invoke({"path": str(target)})
+
+    assert "error" in result.lower()
+    assert isinstance(result, str)

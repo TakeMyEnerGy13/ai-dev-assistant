@@ -48,4 +48,4 @@ def test_rag_agent_handles_no_results():
     result = node(state)
 
     fake_llm.invoke.assert_not_called()
-    assert "no documents" in result["messages"][0].content.lower()
+    assert "no relevant documents" in result["messages"][0].content.lower()

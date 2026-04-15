@@ -11,7 +11,10 @@ def make_vector_search_tool(retriever: VectorStoreRetriever):
 
         Returns matching chunks with their source filenames so you can cite them.
         """
-        docs = retriever.invoke(query)
+        try:
+            docs = retriever.invoke(query)
+        except Exception as e:
+            return f"Error: retrieval failed: {e}"
         if not docs:
             return "No matching documents found."
         chunks = []

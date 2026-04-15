@@ -18,3 +18,5 @@ def read_file(path: str) -> str:
         return p.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         return f"Error: file is not UTF-8 text: '{path}'"
+    except OSError as e:
+        return f"Error: could not read file '{path}': {e}"

@@ -31,7 +31,8 @@ def make_rag_agent(llm: BaseChatModel, retriever: VectorStoreRetriever):
         if not docs:
             return {
                 "messages": [AIMessage(
-                    content="No documents are loaded yet. Run `python scripts/ingest_docs.py` first."
+                    content="No relevant documents found for your query. "
+                            "If you haven't loaded any documents yet, run `python scripts/ingest_docs.py` first."
                 )],
                 "context": [],
             }
