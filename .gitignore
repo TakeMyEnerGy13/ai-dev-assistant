@@ -1,6 +1,10 @@
 __pycache__/
 *.pyc
 .venv/
+venv/
+env/
+Thumbs.db
+desktop.ini
 .env
 chroma_db/
 notes/
