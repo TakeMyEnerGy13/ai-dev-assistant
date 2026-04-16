@@ -1,51 +1,117 @@
 # AI Dev Assistant
 
-A multi-agent developer assistant built on LangGraph. Demonstrates RAG, multi-agent orchestration, tool use, and dependency-injected LLMs for testability.
+Многоагентный ассистент для разработчика, построенный на LangGraph. Портфолио-проект, демонстрирующий RAG, оркестрацию агентов, работу с инструментами и dependency injection для тестируемости.
 
-## Architecture
+## Архитектура
 
-A LangGraph supervisor routes user messages to one of three specialized agents:
+Супервайзор на основе LLM маршрутизирует сообщения пользователя к одному из трёх специализированных агентов:
 
-- **Code Agent** — explains, reviews, and generates documentation for code
-- **RAG Agent** — answers questions over a local Chroma vector store with source citations
-- **Notes Agent** — saves and retrieves session notes via tool calls
+- **Code Agent** — объясняет, ревьюит и генерирует документацию для кода
+- **RAG Agent** — отвечает на вопросы по загруженной документации с указанием источников
+- **Notes Agent** — сохраняет и читает заметки через вызов инструментов (`ToolNode`)
 
-All agents share a single `AgentState` TypedDict. The LLM is dependency-injected into agent factories, allowing unit tests to mock it without API calls.
+Все агенты разделяют единый `AgentState` TypedDict. LLM передаётся через фабричные функции — это позволяет мокировать его в тестах без реальных API-вызовов.
 
 ```
-User → Supervisor → {Code | RAG | Notes} → User
+User → Supervisor → {Code | RAG | Notes} → [ToolNode] → User
 ```
 
-## Setup
+### Стек
+
+| Компонент | Технология |
+|---|---|
+| Оркестрация агентов | LangGraph |
+| Цепочки и промпты | LangChain |
+| Векторное хранилище | Chroma (локально) |
+| LLM | OpenAI GPT-4o |
+| Эмбеддинги | OpenAI text-embedding-3-small |
+| UI | Streamlit |
+| Тесты | pytest |
+
+## Установка
 
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate   # Windows Git Bash
+
+# Windows CMD
+.venv\Scripts\activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
 pip install -e ".[dev]"
 cp .env.example .env
-# fill in OPENAI_API_KEY
+# Заполни OPENAI_API_KEY в файле .env
 ```
 
-## Loading documentation for RAG
+## Загрузка документации для RAG
 
 ```bash
-python scripts/ingest_docs.py path/to/your/docs
+python scripts/ingest_docs.py путь/к/документам
 ```
 
-## Running the UI
+Поддерживаются `.md` файлы. Можно загружать документацию фреймворков, README проектов, спецификации.
+
+## Запуск
 
 ```bash
 streamlit run app.py
 ```
 
-## Running tests
+## Тесты
 
 ```bash
-pytest -v
+python -m pytest -v
 ```
 
-All tests run with mocked LLMs — no API key required for CI.
+Все тесты работают с мокированными LLM — API-ключ не нужен.
 
-## Tech Stack
+## Примеры использования
 
-LangChain · LangGraph · Chroma · OpenAI · Streamlit · pytest
+**Объяснение кода:**
+```
+explain:
+def merge_sort(arr):
+    if len(arr) <= 1: return arr
+    mid = len(arr) // 2
+    return merge(merge_sort(arr[:mid]), merge_sort(arr[mid:]))
+```
+
+**Ревью:**
+```
+review this function for security issues: <код>
+```
+
+**Поиск по документации:**
+```
+как настроить middleware в этом фреймворке?
+```
+
+**Заметки:**
+```
+запомни: порт redis в этом проекте — 6380
+```
+
+## Структура проекта
+
+```
+src/
+├── state.py           # AgentState TypedDict + RouterDecision
+├── graph.py           # Сборка LangGraph-графа
+├── agents/
+│   ├── supervisor.py  # Маршрутизатор на основе LLM
+│   ├── code_agent.py
+│   ├── rag_agent.py
+│   └── notes_agent.py
+├── tools/
+│   ├── file_reader.py
+│   ├── notes_manager.py
+│   └── vector_search.py
+└── rag/
+    ├── ingest.py      # Загрузка документов в Chroma
+    └── retriever.py
+tests/
+├── unit/              # Изолированные тесты каждого компонента
+├── integration/       # RAG pipeline
+└── e2e/               # Полный прогон через граф
+```
