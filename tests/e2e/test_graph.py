@@ -79,3 +79,42 @@ def test_graph_routes_to_notes(tmp_path: Path):
     })
 
     assert any("saved" in m.content.lower() for m in result["messages"] if hasattr(m, "content"))
+
+
+def test_notes_agent_actually_persists_note(tmp_path: Path):
+    """ToolNode executes save_note when LLM returns a tool_call — note must appear on disk."""
+    notes_dir = tmp_path / "notes"
+    save_note, read_notes = make_notes_tools(notes_dir)
+
+    fake_llm = MagicMock()
+    structured = MagicMock()
+    structured.invoke.return_value = RouterDecision(next="notes")
+    fake_llm.with_structured_output.return_value = structured
+
+    tool_call_msg = AIMessage(
+        content="",
+        tool_calls=[{
+            "name": "save_note",
+            "args": {"text": "langgraph uses operator.add for messages"},
+            "id": "call_001",
+            "type": "tool_call",
+        }],
+    )
+    bound = MagicMock()
+    bound.invoke.return_value = tool_call_msg
+    fake_llm.bind_tools.return_value = bound
+    fake_llm.invoke.return_value = AIMessage(content="unused")
+
+    app = build_graph(fake_llm, MagicMock(), save_note, read_notes)
+    app.invoke({
+        "messages": [HumanMessage(content="save: langgraph uses operator.add for messages")],
+        "intent": "",
+        "context": [],
+        "code_input": None,
+        "notes": [],
+        "next": "",
+    })
+
+    notes_files = list(notes_dir.glob("*.md"))
+    assert len(notes_files) == 1
+    assert "operator.add" in notes_files[0].read_text(encoding="utf-8")
